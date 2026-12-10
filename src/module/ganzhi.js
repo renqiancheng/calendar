@@ -1,6 +1,5 @@
 import {getDateString} from './tool.js';
 import {getTimestampBySolar} from './solar.js';
-import {getLunarByTimestamp} from './lunar.js';
 import {getTermDate} from './term.js';
 
 // 天干
@@ -19,14 +18,8 @@ function getGanZhiByIndex(gzIndex){
 }
 
 // 获取干支年: 1984年为甲子年
-export function getGanZhiYear(sYear, sMonth, sDay){
-    let timestamp = getTimestampBySolar(sYear, sMonth, sDay);
-    let lunar = getLunarByTimestamp(timestamp);
-    if(!lunar){
-        return '';
-    }
-    let gzIndex = lunar.lYear - 1984;
-    return getGanZhiByIndex(gzIndex);
+export function getGanZhiYear(lYear){
+    return getGanZhiByIndex(lYear - 1984);
 }
 
 // 获取干支月
@@ -35,7 +28,6 @@ export function getGanZhiMonth(sYear,sMonth,sDay){
     const termDate = getTermDate(sYear);
     if(termDate){
         let gzIndex = 0;
-        termDate.push(31);
         termDate.forEach(function(day,index){
             let month = Math.floor(index/2)+1;
             if(getDateString(sMonth,sDay)>=getDateString(month,day)){

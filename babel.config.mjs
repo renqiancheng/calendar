@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     presets: [
         '@babel/preset-env'
     ],
@@ -7,4 +7,4 @@ module.exports = {
         '@babel/plugin-transform-class-properties',
         '@babel/plugin-syntax-import-attributes'
     ]
-}
+};

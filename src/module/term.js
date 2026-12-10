@@ -29,19 +29,19 @@ const termData  = [
 // 24节气
 const termMap = ['小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至'];
 
-// 获取指定年份的24节气日期数据
+// 获取指定年份的24节气日期数据（按年缓存，返回数组为共享数据，调用方不可修改）
+const termDateCache = new Map();
 export function getTermDate(sYear){
     if(sYear<minYear||sYear>maxYear){
         return false;
     }
-    let data = termData[sYear-minYear];
-    let num4 = parseInt(data,32).toString(4);
-    if(num4.length!=24){
-        num4 = '0'+num4;
+    if(!termDateCache.has(sYear)){
+        let num4 = parseInt(termData[sYear-minYear],32).toString(4).padStart(24,'0');
+        termDateCache.set(sYear,num4.split('').map(function(value,index){
+            return +value+termMinDate[index];
+        }));
     }
-    return num4.split('').map(function(value,index){
-        return +value+termMinDate[index];
-    });
+    return termDateCache.get(sYear);
 }
 
 // 获取节气
@@ -49,13 +49,11 @@ export function getTerm(sYear,sMonth,sDay){
     let term = '';
     const termDate = getTermDate(sYear);
     if(termDate){
-        termDate.push(31);
-        termDate.forEach(function(day,index){
-            let month = Math.floor(index/2)+1;
-            if(sMonth==month&&sDay==day){
+        for(let index=(sMonth-1)*2;index<sMonth*2;index++){
+            if(termDate[index]==sDay){
                 term = termMap[index];
             }
-        });
+        }
     }
     return term;
 }

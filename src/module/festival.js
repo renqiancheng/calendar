@@ -1,8 +1,7 @@
 import {getDateString} from './tool.js';
-import {getSolarByTimestamp} from './solar.js';
+import {getTimestampBySolar} from './solar.js';
 import {getLunarMonthDays} from './lunar.js';
 import {getTermDate} from './term.js';
-import {getGanZhiDay} from './ganzhi.js';
 
 // 公历主要节日
 export const sFestival = {
@@ -520,9 +519,9 @@ export const tFestival = ['寒食节','初伏','中伏','末伏','出伏','复�
 
 // 通过公历获取节日
 export function getFestivalsBySolar(sYear,sMonth,sDay){
-    const now = new Date(sYear,sMonth-1,sDay);
-    const date = now.getDate();
-    const week = now.getDay();
+    const now = new Date(getTimestampBySolar(sYear,sMonth,sDay));
+    const date = now.getUTCDate();
+    const week = now.getUTCDay();
     const index = Math.ceil(date/7);
     const dateFull = getDateString(sYear,sMonth,sDay);
     return [
@@ -539,71 +538,53 @@ export function getTermFestivalsBySolar(sYear,sMonth,sDay){
     let festivals = [];
     let termDate = getTermDate(sYear);
     let dayTime = 86400000;
-    // 寒食节
-    (function(){
-        let hanshi_time = new Date(sYear,3,termDate[6]-1).getTime();
-        let solar = getSolarByTimestamp(hanshi_time);
-        if(solar['sYear']==sYear&&solar['sMonth']==sMonth&&solar['sDay']==sDay){
+    let timestamp = getTimestampBySolar(sYear,sMonth,sDay);
+    if(termDate){
+        // 寒食节（清明前一天）
+        if(sMonth==4&&sDay==termDate[6]-1){
             festivals.push('寒食节');
         }
-    })();
-    // 三伏天
-    (function(){
-        let xiazhi_time = new Date(sYear,5,termDate[11]).getTime();
-        let qiufen_time = new Date(sYear,7,termDate[14]).getTime();
-        let count = 0;
-        for(let time = xiazhi_time;time<=qiufen_time;time+=dayTime){
-            let solar = getSolarByTimestamp(time);
-            let ganzhi = getGanZhiDay(solar['sYear'],solar['sMonth'],solar['sDay']);
-            if(ganzhi.includes('庚')){
-                count++;
-                if(solar['sYear']==sYear&&solar['sMonth']==sMonth&&solar['sDay']==sDay){
-                    if(count==3){
-                        festivals.push('初伏');
-                    }else if(count==4){
-                        festivals.push('中伏');
-                    }
-                }
+        // 三伏天（庚日即干支日天干为庚，等价于相对1900-01-30的天数偏移模10余7）
+        (function(){
+            let baseTime = getTimestampBySolar(1900,1,30);
+            let firstGeng = function(time){
+                let offset = Math.round((time-baseTime)/dayTime);
+                return time+((7-offset%10+10)%10)*dayTime;
+            };
+            let xiazhi_time = getTimestampBySolar(sYear,6,termDate[11]);
+            let liqiu_time = getTimestampBySolar(sYear,8,termDate[14]);
+            let chufu_time = firstGeng(xiazhi_time)+20*dayTime;     // 夏至后第三个庚日
+            let zhongfu_time = chufu_time+10*dayTime;               // 夏至后第四个庚日
+            let mofu_time = firstGeng(liqiu_time);                  // 立秋后第一个庚日
+            let chufu_end_time = mofu_time+10*dayTime;              // 末伏后第十天
+            if(timestamp==chufu_time){
+                festivals.push('初伏');
             }
-        }
-        count = 0;
-        for(let time = qiufen_time;time<=qiufen_time+dayTime*20;time+=dayTime){
-            let solar = getSolarByTimestamp(time);
-            let ganzhi = getGanZhiDay(solar['sYear'],solar['sMonth'],solar['sDay']);
-            if(ganzhi.includes('庚')){
-                count++;
-                if(solar['sYear']==sYear&&solar['sMonth']==sMonth&&solar['sDay']==sDay){
-                    if(count==1){
-                        festivals.push('末伏');
-                    }else if(count==2){
-                        festivals.push('出伏');
-                    }
-                }
+            if(timestamp==zhongfu_time){
+                festivals.push('中伏');
             }
-        }
-    })();
-    // 数九
+            if(timestamp==mofu_time){
+                festivals.push('末伏');
+            }
+            if(timestamp==chufu_end_time){
+                festivals.push('出伏');
+            }
+        })();
+    }
+    // 数九（冬至起每九天一九，仅各九首日）
     (function(){
-        let count = 0;
         let last_termDate = getTermDate(sYear-1);
         if(last_termDate){
-            let last_dongzhi_time = new Date(sYear-1,11,last_termDate[23]).getTime();
-            for(let time = last_dongzhi_time;time<=last_dongzhi_time+8*9*dayTime;time+=9*dayTime){
-                let solar = getSolarByTimestamp(time);
-                if(solar['sYear']==sYear&&solar['sMonth']==sMonth&&solar['sDay']==sDay){
-                    festivals.push(shujiu[count]);
-                }
-                count++;
+            let diff = timestamp-getTimestampBySolar(sYear-1,12,last_termDate[23]);
+            if(diff>=0&&diff<81*dayTime&&diff%(9*dayTime)==0){
+                festivals.push(shujiu[diff/(9*dayTime)]);
             }
         }
-        count = 0;
-        let dongzhi_time = new Date(sYear,11,termDate[23]).getTime();
-        for(let time = dongzhi_time;time<=dongzhi_time+8*9*dayTime;time+=9*dayTime){
-            let solar = getSolarByTimestamp(time);
-            if(solar['sYear']==sYear&&solar['sMonth']==sMonth&&solar['sDay']==sDay){
-                festivals.push(shujiu[count]);
+        if(termDate){
+            let diff = timestamp-getTimestampBySolar(sYear,12,termDate[23]);
+            if(diff>=0&&diff<81*dayTime&&diff%(9*dayTime)==0){
+                festivals.push(shujiu[diff/(9*dayTime)]);
             }
-            count++;
         }
     })();
     // 复活节

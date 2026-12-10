@@ -10,6 +10,14 @@ import calendar from './calendar.js';
 
 import styleSheet from './style/widget.css' with { type: 'css'};
 
+// 节日名集合（用于日历面板展示过滤）
+const lFestivalNames = new Set(Object.values(lFestival).flat().map(item=>item.name));
+const otherFestivalNames = new Set([
+    ...Object.values(sFestival).flat().map(item=>item.name),
+    ...Object.values(oFestival).flat().map(item=>item.name),
+    ...tFestival
+]);
+
 class WidgetCalendar extends HTMLElement {
     constructor() {
         super();
@@ -271,18 +279,10 @@ class WidgetCalendar extends HTMLElement {
                 }
             }
             const lunar_festival = item['festival'].split(' ').find(function(value){
-                if(value.length<=3){
-                    return Object.values(lFestival).flat().map(item=>item.name).includes(value);
-                }
-                return false;
+                return value.length<=3&&lFestivalNames.has(value);
             });
             const other_festival = item['festival'].split(' ').find(function(value){
-                if(value.length<=3){
-                    return Object.values(sFestival).flat().map(item=>item.name).includes(value)
-                    ||Object.values(oFestival).flat().map(item=>item.name).includes(value)
-                    ||tFestival.includes(value);
-                }
-                return false;
+                return value.length<=3&&otherFestivalNames.has(value);
             });
             html += `<td class="${classnameList.join(' ')}" data-id="`+i+`">
                 <a href="javascript:;">
@@ -298,10 +298,10 @@ class WidgetCalendar extends HTMLElement {
         html+='</tr>';
 
         const lunar_festivals = thatDay['festival'].split(' ').filter(function(value){
-            return Object.values(lFestival).flat().map(item=>item.name).includes(value);
+            return lFestivalNames.has(value);
         });
         const other_festivals = thatDay['festival'].split(' ').filter(function(value){
-            return !Object.values(lFestival).flat().map(item=>item.name).includes(value);
+            return !lFestivalNames.has(value);
         });
         _.$year.value = thatDay['sYear'];
         _.$month.value = thatDay['sMonth'];
@@ -337,25 +337,25 @@ class WidgetCalendar extends HTMLElement {
                 _.$holiday.add($option);
             }
         }else if(year>=2011){
+            // 假日由节日/节气数据匹配得出，不直接推算日期，以便随数据配置变动
             const list = ['元旦','春节','清明','劳动节','端午节','中秋节','国庆节'];
             for(let m=1;m<=12;m++){
-                for(let d=1;d<=31;d++){
+                let days = getSolarMonthDays(year,m);
+                for(let d=1;d<=days;d++){
                     let date = calendar.getDateBySolar(year,m,d);
-                    if(date['sMonth']==m&&date['sDay']==d){
-                        let types = [];
-                        if(date['term']){
-                            types.push(date['term']);
-                        }
-                        if(date['festival']){
-                            types = [].concat(types,date['festival'].split(' '));
-                        }
-                        types.forEach(function(type){
-                            if(list.includes(type)){
-                                let $option = new Option(type,date['sYear']+'-'+date['sMonth']+'-'+date['sDay']);
-                                _.$holiday.add($option);
-                            }
-                        });
+                    let types = [];
+                    if(date['term']){
+                        types.push(date['term']);
                     }
+                    if(date['festival']){
+                        types = [].concat(types,date['festival'].split(' '));
+                    }
+                    types.forEach(function(type){
+                        if(list.includes(type)){
+                            let $option = new Option(type,date['sYear']+'-'+date['sMonth']+'-'+date['sDay']);
+                            _.$holiday.add($option);
+                        }
+                    });
                 }
             }
         }
