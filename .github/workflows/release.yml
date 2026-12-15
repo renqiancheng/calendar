@@ -1,8 +1,11 @@
 name: Release
 
 # 打 v* 标签即自动构建、测试并发布到 npm（tag 号须与 package.json version 一致）。
-# 前置条件（只需设置一次）：在仓库 Settings → Secrets and variables → Actions
-# 中添加 NPM_TOKEN，值为 npmjs.com 上创建的 Automation Token。
+# 认证方式：npm Trusted Publishing（OIDC），不使用任何 Token/Secret。
+# 前置条件（只需设置一次）：在 npmjs.com 的 @rqiancheng/calendar 包设置中
+# 添加 Trusted Publisher：Provider=GitHub Actions，
+# Organization or user=renqiancheng，Repository=calendar，
+# Workflow filename=release.yml，Environment name 留空。
 # 也可在 Actions 页面手动触发（workflow_dispatch），此时发布当前所选 ref
 # 的 package.json 版本；正式发版推荐使用 tag 触发。
 on:
@@ -13,7 +16,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance 溯源签名
+  id-token: write # Trusted Publishing OIDC 认证 + provenance 溯源签名
 
 jobs:
   publish:
@@ -26,8 +29,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: 'https://registry.npmjs.org'
           cache: npm
+
+      # Trusted Publishing 需要 npm CLI >= 11.5.1（Node 22 自带 npm 10.x）
+      - name: 升级 npm
+        run: npm install -g npm@latest
 
       - name: 校验 tag 与 package.json 版本一致
         if: startsWith(github.ref, 'refs/tags/v')
@@ -50,7 +56,6 @@ jobs:
       - name: 构建
         run: npm run build
 
+      # 无 token：npm CLI 通过 OIDC 以本工作流身份向 npm 兑换短期发布凭证
       - name: 发布到 npm
         run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

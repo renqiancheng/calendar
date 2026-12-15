@@ -30,7 +30,7 @@ const calendar = require('@rqiancheng/calendar');
 import '@rqiancheng/calendar/widget-calendar';
 ```
 
-发布前请执行 `npm run build`，NPM 仅包含 `dist/` 目录下的构建产物。正式发布由 GitHub Actions 自动完成：推送与 `package.json` 版本一致的 `v*` 标签（如 `v1.0.6`）后，工作流会安装依赖、跑测试、构建并 `--provenance` 发布到 npm（见 `.github/workflows/release.yml`，需在仓库 Secrets 中配置 `NPM_TOKEN`）；也可本地执行 `npm publish --access public` 手动发布。
+发布前请执行 `npm run build`，NPM 仅包含 `dist/` 目录下的构建产物。正式发布由 GitHub Actions 自动完成：推送与 `package.json` 版本一致的 `v*` 标签（如 `v1.0.6`）后，工作流会安装依赖、跑测试、构建并 `--provenance` 发布到 npm（见 `.github/workflows/release.yml`，通过 npm Trusted Publishing 以 OIDC 认证，无需任何 Token）；也可本地执行 `npm publish --access public` 手动发布。
 
 ## 时区说明
 
