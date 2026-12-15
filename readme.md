@@ -1,5 +1,7 @@
 # 中国农历公历换算算法
 
+![万年历组件展示（2027年1月）](static/image/calendar-demo.png)
+
 本项目基于 [mumuy/calendar](https://github.com/mumuy/calendar) 修改维护。
 
 ## 参考标准
