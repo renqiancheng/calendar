@@ -30,7 +30,7 @@ const calendar = require('@rqiancheng/calendar');
 import '@rqiancheng/calendar/widget-calendar';
 ```
 
-发布前请执行 `npm run build`，NPM 仅包含 `dist/` 目录下的构建产物。
+发布前请执行 `npm run build`，NPM 仅包含 `dist/` 目录下的构建产物。正式发布由 GitHub Actions 自动完成：推送与 `package.json` 版本一致的 `v*` 标签（如 `v1.0.6`）后，工作流会安装依赖、跑测试、构建并 `--provenance` 发布到 npm（见 `.github/workflows/release.yml`，需在仓库 Secrets 中配置 `NPM_TOKEN`）；也可本地执行 `npm publish --access public` 手动发布。
 
 ## 时区说明
 
@@ -48,7 +48,7 @@ calendar.getDateBySolar(clientYear, clientMonth, clientDay);
 
 - 配置位置：`src/module/config/holiday.js` → `scheduleMap`
 - 数据含义：`'MM-DD': 1` 表示放假（休），`'MM-DD': 0` 表示调休补班（班）
-- 当前覆盖：2011～2026 年；新年份需待国务院办公厅通知发布后追加
+- 当前覆盖：2011～2027 年；新年份需待国务院办公厅通知发布后追加
 - 官方来源：[中国政府网 · 节假日安排](https://www.gov.cn/zhengce/)（搜索「国办发明电」或「节假日安排」）
 
 修改 `holiday.js` 后需重新执行 `npm run build`。
