@@ -16,7 +16,7 @@
     --base-size: 1px;
     --base-size-mobile: 1px;
 }
-@supports (width: 100cqw) {
+@supports (container-type: inline-size) {
     :host {
         --base-size: min(1.1px, calc(100cqw / var(--calendar-design-width, 600)));
         --base-size-mobile: min(1.1px, calc(100cqw / var(--calendar-mobile-design-width, 480)));
@@ -210,20 +210,10 @@ a {
 }
 .mod-calendar table thead {
     position: relative;
+    background: #f6f8fa;
 }
 .mod-calendar table thead tr{
     border-bottom: calc(var(--base-size) * 3) solid #fff;
-}
-.mod-calendar table thead th:first-child::after{
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 0;
-    content:'';
-    width: 100%;
-    height: calc(100% - calc(var(--base-size) * 1.5));
-    background: #f6f8fa;
-    border-radius: calc(var(--base-size) * 4);
 }
 .mod-calendar table tbody a {
     display: block;

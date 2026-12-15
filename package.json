@@ -11,14 +11,15 @@
     ],
     "main": "./dist/calendar.min.js",
     "module": "./dist/calendar.min.mjs",
+    "type": "module",
     "exports": {
         ".": {
-            "default": "./dist/calendar.min.js",
-            "import": "./dist/calendar.min.mjs"
+            "import": "./dist/calendar.min.mjs",
+            "default": "./dist/calendar.min.js"
         },
         "./widget-calendar": {
-            "default": "./dist/widget-calendar.min.js",
-            "import": "./dist/widget-calendar.min.js"
+            "import": "./dist/widget-calendar.min.mjs",
+            "default": "./dist/widget-calendar.min.js"
         }
     },
     "repository": {
@@ -30,28 +31,32 @@
     },
     "engines": {
         "node": ">=20",
-        "yarn": "please-use-npm",
-        "npm": ">=8"
+        "npm": ">=8",
+        "pnpm": ">=8"
+    },
+    "publishConfig": {
+        "access": "public"
     },
     "files": [
         "dist"
     ],
     "devDependencies": {
-        "@babel/core": "^7.26.0",
-        "@babel/plugin-syntax-import-attributes": "^7.26.0",
-        "@babel/plugin-transform-class-properties": "^7.25.9",
-        "@babel/plugin-transform-runtime": "^7.25.9",
-        "@babel/preset-env": "^7.26.0",
-        "@babel/runtime": "^7.26.0",
-        "@rollup/plugin-babel": "^6.0.4",
-        "@rollup/plugin-node-resolve": "^15.3.0",
-        "@rollup/plugin-terser": "^0.4.4",
-        "rollup": "^3.29.5",
-        "rollup-plugin-import-assert": "^3.0.1"
+        "@babel/core": "^7.29.0",
+        "@babel/plugin-syntax-import-attributes": "^7.29.7",
+        "@babel/plugin-transform-class-properties": "^7.29.0",
+        "@babel/plugin-transform-runtime": "^7.29.0",
+        "@babel/preset-env": "^7.29.0",
+        "@babel/runtime": "^7.29.0",
+        "@rollup/plugin-babel": "^7.2.0",
+        "@rollup/plugin-node-resolve": "^16.1.0",
+        "@rollup/plugin-terser": "^1.1.0",
+        "rollup": "^4.70.2",
+        "rollup-plugin-import-css": "^4.2.1"
     },
     "scripts": {
         "build": "rollup -c",
         "watch": "rollup -wc",
+        "test": "node --test",
         "prepublishOnly": "npm run build"
     },
     "homepage": "https://github.com/renqiancheng/calendar",

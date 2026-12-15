@@ -31,29 +31,39 @@ const monthData = [
 const monthMap = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
 // 十位
 const dayMap = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+// 预解码农历数据
+const yearData = monthData.map(value=>parseInt(value,32));
+// 预计算每年天数
+const yearDays = yearData.map(function(data){
+    let days = 0;
+    for(let i=1<<15;i>=1<<4;i>>=1){
+        days += data&i?30:29;
+    }
+    if(data&0xf){
+        days += data&1<<16?30:29;
+    }
+    return days;
+});
+// 预计算各年相对参考时间点的累计天数
+const yearOffset = [0];
+yearDays.forEach(function(days,index){
+    yearOffset.push(yearOffset[index]+days);
+});
+
 // 获取农历年闰月
 export function getLeapMonth(lYear){
-    let data =  parseInt(monthData[lYear - minYear],32);
-    return data&0xf;
+    return yearData[lYear - minYear]&0xf;
 }
 
 // 获取农历年长度
 export function getLunarYearDays(lYear) {
-    let offset = 0;
-    let data = parseInt(monthData[lYear - minYear],32);
-    for (let i = 1<<15; i >= 1<<4; i >>= 1) {
-        offset += (data&i)?30:29;
-    }
-    if(getLeapMonth(lYear)){
-        offset += (data&1<<16)?30:29;
-    }
-    return offset;
+    return yearDays[lYear - minYear];
 }
 
 // 获得农历月份天数
 export function getLunarMonthDays(lYear,lMonth,isLeap){
     let leapMonth = getLeapMonth(lYear);
-    let data = parseInt(monthData[lYear - minYear],32);
+    let data = yearData[lYear - minYear];
     let days = data&1<<(16 - lMonth)?30:29;
     if(isLeap&&lMonth==leapMonth){
         days = data&1<<16?30:29;
@@ -74,16 +84,13 @@ export function getTimestampByLunar(lYear,lMonth,lDay,isLeap){
     if(isLeap&&leapMonth!=lMonth){
         return null;
     }
-    let data = parseInt(monthData[lYear - minYear],32);
-    let days = (isLeap?data&1<<16:1<<(17-lMonth))?30:29;
+    let data = yearData[lYear - minYear];
+    let days = (isLeap?data&1<<16:(data&1<<(16-lMonth)))?30:29;
     if(lDay>days){
         return null;
     }
     // 时间戳获取
-    let offset = 0;
-    for(let year=minYear;year<lYear;year++){
-        offset += getLunarYearDays(year);
-    }
+    let offset = yearOffset[lYear - minYear];
     for(let month=1;month<lMonth||isLeap&&month==lMonth&&lMonth==leapMonth;month++){
         offset += data&1<<(16 - month)?30:29;
     }
@@ -99,23 +106,30 @@ export function getTimestampByLunar(lYear,lMonth,lDay,isLeap){
 export function getLunarByTimestamp(timestamp){
     const now = new Date(timestamp);
     let offset = getSolarDayOffset(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    let lYear = 0, lMonth = 0, lDay = 0, isLeap = false;
+    let lMonth = 0, lDay = 0, isLeap = false;
     let days;
     if(offset<=0){
         return null;
     }
-    let count = 0;
-    for(lYear = minYear; lYear<=maxYear; lYear++){
-        days = getLunarYearDays(lYear);
-        if(count + days>=offset){
-            break;
-        }
-        count+= days;
+    // 超出农历有效范围
+    if(offset>yearOffset[yearOffset.length-1]){
+        return null;
     }
-    let data = parseInt(monthData[lYear - minYear],32);
-    let leapMonth = getLeapMonth(lYear);
-    offset -= count;
-    count = 0;
+    // 二分定位农历年
+    let low = 0, high = yearOffset.length-1;
+    while(low<high){
+        let mid = (low+high+1)>>1;
+        if(yearOffset[mid]<offset){
+            low = mid;
+        }else{
+            high = mid-1;
+        }
+    }
+    let lYear = minYear+low;
+    let data = yearData[low];
+    let leapMonth = data&0xf;
+    offset -= yearOffset[low];
+    let count = 0;
     for(lMonth=1;lMonth<=12;lMonth++){
         days = data&1<<(16 - lMonth)?30:29;
         if(count+days>=offset){
